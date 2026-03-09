@@ -1,19 +1,33 @@
+import { cors } from 'hono/cors';
 import { Hono } from 'hono';
 import { container } from 'tsyringe';
 import { AuthController } from '../controllers/auth.controller';
+import { hashPassword } from '../utils/password';
+import { Context } from 'hono/jsx';
 
 export default function authRouter() {
 	const ctrl = container.resolve(AuthController);
 
 	const r = new Hono();
 
-	/* auth 관련 API */
+	/**
+	 * POST /auth/login
+	 * Access Token(바디) + Refresh Token(HttpOnly 쿠키) 발급
+	 */
 	r.post('/login', ctrl.login);
 
-	r.post('/logout', (c) => {
-		// 클라이언트 메모리 기반 인증 — 서버는 단순 ok 응답만 반환
-		return c.json({ ok: true });
-	});
+	/**
+	 * POST /auth/refresh
+	 * HttpOnly 쿠키의 Refresh Token으로 새 Access Token 발급
+	 * 클라이언트가 401 수신 시 자동 호출
+	 */
+	r.post('/refresh', ctrl.refresh);
+
+	/**
+	 * POST /auth/logout
+	 * Refresh Token 쿠키 만료 처리 (Max-Age=0)
+	 */
+	r.post('/logout', ctrl.logout);
 
 	return r;
 }

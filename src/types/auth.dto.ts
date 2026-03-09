@@ -2,12 +2,11 @@
  * auth.dto.ts
  * 인증(Authentication) 관련 요청/응답 DTO 정의
  *
- * 클라이언트 ↔ 서버 간 주고받는 인증 데이터 구조를 명확하게 정의합니다.
+ * Access Token (메모리) + Refresh Token (HttpOnly 쿠키) 전략에 맞춰 정의합니다.
  */
 
 /**
  * POST /auth/login 요청 바디
- * 로그인 시 클라이언트가 전송하는 데이터
  */
 export type LoginRequestDto = {
 	/** 사용자 이름 */
@@ -18,21 +17,32 @@ export type LoginRequestDto = {
 
 /**
  * POST /auth/login 응답 바디
- * 로그인 성공 시 서버가 반환하는 데이터
  *
- * - token : 이후 API 요청의 Authorization 헤더에 사용 (Bearer 방식)
- * - role  : UI 권한 분기에 사용 ("admin" | "guest")
+ * - accessToken : 클라이언트 메모리에 저장. Authorization: Bearer 헤더로 사용 (15분 유효)
+ * - role        : UI 권한 분기용 ("admin" | "guest")
+ *
+ * Refresh Token은 응답 바디가 아닌 Set-Cookie(HttpOnly)로 전달됩니다.
  */
 export type LoginResponseDto = {
-	/** JWT 액세스 토큰 */
-	token: string;
+	/** 단기 JWT 액세스 토큰 (15분) */
+	accessToken: string;
 	/** 사용자 역할 */
 	role: 'admin' | 'guest';
 };
 
 /**
+ * POST /auth/refresh 응답 바디
+ * Refresh Token 쿠키를 이용해 새 Access Token과 역할을 재발급합니다.
+ */
+export type RefreshResponseDto = {
+	/** 새로 발급된 액세스 토큰 */
+	accessToken: string;
+	/** 사용자 역할 (클라이언트 메모리 복구용) */
+	role: 'admin' | 'guest';
+};
+
+/**
  * POST /auth/logout 응답 바디
- * 로그아웃 성공 응답
  */
 export type LogoutResponseDto = {
 	/** 성공 여부 */
@@ -40,8 +50,7 @@ export type LogoutResponseDto = {
 };
 
 /**
- * JWT 페이로드
- * createToken / verifyToken 에서 사용하는 내부 페이로드 구조
+ * JWT 페이로드 (Access / Refresh 공용 내부 구조)
  */
 export type JwtPayload = {
 	/** 사용자 식별자 (username) */
@@ -52,7 +61,6 @@ export type JwtPayload = {
 
 /**
  * users 테이블 행
- * DB에서 읽어온 사용자 원본 구조
  */
 export type UserRow = {
 	/** 사용자 이름 (PK) */
