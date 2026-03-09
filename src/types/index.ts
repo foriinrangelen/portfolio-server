@@ -3,12 +3,33 @@
  * 백엔드 전체에서 사용하는 타입의 진입점(barrel)
  */
 
+import type { Portfolio } from './portfolio.dto';
+
+/* ── 서비스 인터페이스 ───────────────────────────────────── */
+
+export type AuthService = {
+	login(username: string, password: string): Promise<{ accessToken: string; refreshToken: string; role: 'admin' | 'guest' }>;
+	refresh(refreshToken: string): Promise<{ accessToken: string; refreshToken: string; role: 'admin' | 'guest' }>;
+};
+
+export type PortfolioService = {
+	getAll(): Promise<Portfolio[]>;
+	getById(id: string): Promise<Portfolio>;
+	create(data: Portfolio): Promise<Portfolio>;
+	update(id: string, data: Portfolio): Promise<Portfolio>;
+	remove(id: string): Promise<void>;
+};
+
 /* ── Hono Context 변수 타입 ─────────────────────────────── */
 
 /** `c.get() / c.set()` 으로 접근하는 Context 변수 */
 export type Variables = {
 	/** 인증된 사용자 정보. 미인증 요청이면 null */
 	user: { id: string; role: 'admin' | 'guest' } | null;
+	/** 인증 서비스 (depsMiddleware가 주입) */
+	auth: AuthService;
+	/** 포트폴리오 서비스 (depsMiddleware가 주입) */
+	portfolio: PortfolioService;
 };
 
 /**

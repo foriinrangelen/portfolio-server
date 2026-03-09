@@ -1,14 +1,12 @@
-import 'reflect-metadata';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
+import { depsMiddleware } from './middlewares/deps';
 import { authMiddleware } from './middlewares/auth';
 import authRouter from './routes/auth.router';
 import portfolioRouter from './routes/portfolio.router';
-import { configureContainer } from './di/container';
 import type { HonoEnv } from './types';
 
-configureContainer();
 const app = new Hono<HonoEnv>();
 
 /* ── CORS ──────────────────────────────────────────────── */
@@ -49,8 +47,10 @@ app.onError((err, c) => {
 	return c.json({ success: false, data: 'Internal Server Error' }, 500);
 });
 
-/* ── 인증 미들웨어 (전역) ────────────────────────────────── */
-// 모든 요청에서 JWT / 쿠키 토큰을 검증해 c.get('user')에 사용자 정보를 설정
+/* ── 전역 미들웨어 ───────────────────────────────────────── */
+// 서비스 인스턴스를 c.var에 주입
+app.use('*', depsMiddleware);
+// JWT / 쿠키 토큰을 검증해 c.get('user')에 사용자 정보를 설정
 app.use('*', authMiddleware);
 
 /* ── 라우트 ─────────────────────────────────────────────── */
