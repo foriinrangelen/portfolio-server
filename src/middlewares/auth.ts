@@ -1,3 +1,4 @@
+import { requireActive } from '../services/access';
 import type { Context, Next } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { verifyToken } from '../utils/jwt';
@@ -18,12 +19,14 @@ function getBearerToken(c: Context<HonoEnv>): string | undefined {
 export const authMiddleware = async (c: Context<HonoEnv>, next: Next) => {
 	const token = getBearerToken(c);
 
+	if (c.req.path.startsWith('/auth/')) return next();
 	if (!token) {
-		c.set('user', null);
-		return next();
+		throw new HTTPException(401, { message: 'Sign in required' });
 	}
 
 	const payload = await verifyToken(token, c.env.JWT_ACCESS_SECRET);
+	if (!payload) throw new HTTPException(401, { message: 'Sign in required' });
+	await requireActive(c.env.DB, payload.id, payload.role);
 	c.set('user', payload ? { id: payload.id, role: payload.role as 'admin' | 'guest' } : null);
 
 	return next();

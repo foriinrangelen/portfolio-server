@@ -1,3 +1,4 @@
+import { requireActive } from '../services/access';
 import { HTTPException } from 'hono/http-exception';
 import { createAuthRepository } from '../repositories/auth.repository';
 import { createAccessToken, createRefreshToken, verifyToken } from '../utils/jwt';
@@ -15,7 +16,7 @@ export function createAuthService(db: D1Database, env: Env) {
 		async login(username: string, password: string) {
 			const user = await repo.findByUsername(username);
 
-			if (!user || !(await verifyPassword(password, user.password))) {
+			if (!user || user.role !== 'admin' || !(await verifyPassword(password, user.password))) {
 				throw new HTTPException(401, { message: 'Invalid credentials' });
 			}
 
@@ -35,6 +36,7 @@ export function createAuthService(db: D1Database, env: Env) {
 			const payload = await verifyToken(refreshToken, env.JWT_REFRESH_SECRET);
 			if (!payload) throw new HTTPException(401, { message: 'Invalid or expired refresh token' });
 
+			await requireActive(db, payload.id, payload.role);
 			const userPayload = { id: payload.id, role: payload.role };
 			const [accessToken, newRefreshToken] = await Promise.all([createAccessToken(userPayload, env.JWT_ACCESS_SECRET), createRefreshToken(userPayload, env.JWT_REFRESH_SECRET)]);
 

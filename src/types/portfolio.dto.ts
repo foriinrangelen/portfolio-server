@@ -13,16 +13,16 @@
  * DB에서 직접 읽어올 때 사용하는 타입
  */
 export type TechRow = {
-  /** 포트폴리오 ID (외래키) */
-  portfolio_id: string;
-  /** 기술 이름 (예: "TypeScript") */
-  name: string;
-  /** 버전 (예: "5.0") */
-  version: string;
-  /** 아이콘 식별자 (예: "typescript") */
-  icon: string;
-  /** 정렬 순서 */
-  sort_order: number;
+	/** 포트폴리오 ID (외래키) */
+	portfolio_id: string;
+	/** 기술 이름 (예: "TypeScript") */
+	name: string;
+	/** 버전 (예: "5.0") */
+	version: string;
+	/** 아이콘 식별자 (예: "typescript") */
+	icon: string;
+	/** 정렬 순서 */
+	sort_order: number;
 };
 
 /**
@@ -30,18 +30,18 @@ export type TechRow = {
  * DB에서 직접 읽어올 때 사용하는 타입
  */
 export type SectionRow = {
-  /** 섹션 고유 ID */
-  id: string;
-  /** 포트폴리오 ID (외래키) */
-  portfolio_id: string;
-  /** 섹션 제목 */
-  title: string;
-  /** 섹션 본문 (마크다운) */
-  body: string;
-  /** 첨부 이미지 URL (선택) */
-  image: string | null;
-  /** 정렬 순서 */
-  sort_order: number;
+	/** 섹션 고유 ID */
+	id: string;
+	/** 포트폴리오 ID (외래키) */
+	portfolio_id: string;
+	/** 섹션 제목 */
+	title: string;
+	/** 섹션 본문 (마크다운) */
+	body: string;
+	/** 첨부 이미지 URL (선택) */
+	image: string | null;
+	/** 정렬 순서 */
+	sort_order: number;
 };
 
 /**
@@ -49,24 +49,25 @@ export type SectionRow = {
  * DB에서 직접 읽어올 때 사용하는 타입
  */
 export type PortfolioRow = {
-  /** 포트폴리오 고유 ID (슬러그 형식) */
-  id: string;
-  /** 제목 */
-  title: string;
-  /** 간단한 설명 */
-  description: string;
-  /** 상세 요약 */
-  detail: string;
-  /** 본문 (마크다운) */
-  body: string;
-  /** 배포 URL */
-  url: string;
-  /** GitHub 저장소 URL (선택) */
-  github: string | null;
-  /** 생성 일시 */
-  created_at: string;
-  /** 수정 일시 */
-  updated_at: string;
+	/** 포트폴리오 고유 ID (슬러그 형식) */
+	id: string;
+	/** 제목 */
+	title: string;
+	/** 간단한 설명 */
+	description: string;
+	/** 상세 요약 */
+	detail: string;
+	/** 본문 (마크다운) */
+	body: string;
+	/** 배포 URL */
+	url: string;
+	/** GitHub 저장소 URL (선택) */
+	github: string | null;
+	thumbnail: string | null;
+	/** 생성 일시 */
+	created_at: string;
+	/** 수정 일시 */
+	updated_at: string;
 };
 
 /* ── API 도메인 모델 (DTO) ──────────────────────────────── */
@@ -76,12 +77,12 @@ export type PortfolioRow = {
  * API 요청/응답 시 사용하는 기술 스택 객체
  */
 export type Tech = {
-  /** 기술 이름 (예: "TypeScript") */
-  name: string;
-  /** 버전 (예: "5.0") */
-  version: string;
-  /** 아이콘 식별자 (예: "typescript") */
-  icon: string;
+	/** 기술 이름 (예: "TypeScript") */
+	name: string;
+	/** 버전 (예: "5.0") */
+	version: string;
+	/** 아이콘 식별자 (예: "typescript") */
+	icon: string;
 };
 
 /**
@@ -89,14 +90,14 @@ export type Tech = {
  * 포트폴리오 내 개별 섹션 (글 단위 구분)
  */
 export type Section = {
-  /** 섹션 고유 ID */
-  id: string;
-  /** 섹션 제목 */
-  title: string;
-  /** 섹션 본문 (마크다운) */
-  body: string;
-  /** 첨부 이미지 URL (선택) */
-  image?: string;
+	/** 섹션 고유 ID */
+	id: string;
+	/** 섹션 제목 */
+	title: string;
+	/** 섹션 본문 (마크다운) */
+	body: string;
+	/** 첨부 이미지 URL (선택) */
+	image?: string;
 };
 
 /**
@@ -104,22 +105,23 @@ export type Section = {
  * POST/PUT 요청 바디 및 GET 응답 바디로 사용
  */
 export type Portfolio = {
-  /** 고유 ID (슬러그 + 타임스탬프 형식) */
-  id: string;
-  /** 포트폴리오 제목 */
-  title: string;
-  /** 목록에 표시되는 간단한 설명 */
-  description: string;
-  /** 상세 페이지 요약 */
-  detail: string;
-  /** 본문 (마크다운) */
-  body: string;
-  /** 섹션 목록 (선택) */
-  sections?: Section[];
-  /** 사용 기술 스택 */
-  techs: Tech[];
-  /** 배포된 서비스 URL */
-  url: string;
-  /** GitHub 저장소 URL (선택) */
-  github?: string;
+	/** 고유 ID (슬러그 + 타임스탬프 형식) */
+	id: string;
+	/** 포트폴리오 제목 */
+	title: string;
+	/** 목록에 표시되는 간단한 설명 */
+	description: string;
+	/** 상세 페이지 요약 */
+	detail: string;
+	/** 본문 (마크다운) */
+	body: string;
+	/** 섹션 목록 (선택) */
+	sections?: Section[];
+	/** 사용 기술 스택 */
+	techs: Tech[];
+	/** 배포된 서비스 URL */
+	url: string;
+	/** GitHub 저장소 URL (선택) */
+	github?: string;
+	thumbnail?: string;
 };

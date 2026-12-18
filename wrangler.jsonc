@@ -3,10 +3,7 @@
 	"name": "portfolio-server",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-03-01",
-	"vars": {
-		"JWT_ACCESS_SECRET": "change-this-to-a-secure-random-string-for-access",
-		"JWT_REFRESH_SECRET": "change-this-to-a-different-secure-random-string-for-refresh",
-	},
+
 	"d1_databases": [
 		{
 			"binding": "DB",

@@ -3,7 +3,8 @@ import type { Portfolio, PortfolioRow, SectionRow, TechRow } from '../types';
 export function createPortfolioRepository(db: D1Database) {
 	return {
 		async findAll(): Promise<PortfolioRow[]> {
-			const result = await db.prepare('SELECT * FROM portfolios ORDER BY created_at DESC').all<PortfolioRow>();
+			// 정렬 전인 새 항목(NULL)은 먼저, 나머지는 관리자가 지정한 순서로 노출한다.
+			const result = await db.prepare('SELECT * FROM portfolios ORDER BY display_order ASC, created_at DESC, rowid ASC').all<PortfolioRow>();
 			return result.results ?? [];
 		},
 
@@ -16,45 +17,17 @@ export function createPortfolioRepository(db: D1Database) {
 			return !!row;
 		},
 
-		async insert(data: Portfolio): Promise<void> {
-			await db
-				.prepare('INSERT INTO portfolios (id, title, description, detail, body, url, github) VALUES (?, ?, ?, ?, ?, ?, ?)')
-				.bind(data.id, data.title, data.description ?? '', data.detail ?? '', data.body ?? '', data.url ?? '', data.github ?? null)
-				.run();
-		},
-
-		async update(id: string, data: Portfolio): Promise<void> {
-			await db
-				.prepare(
-					`UPDATE portfolios
-         SET title = ?, description = ?, detail = ?, body = ?, url = ?, github = ?, updated_at = datetime('now')
-         WHERE id = ?`,
-				)
-				.bind(data.title, data.description ?? '', data.detail ?? '', data.body ?? '', data.url ?? '', data.github ?? null, id)
-				.run();
-		},
-
 		async deleteById(id: string): Promise<void> {
-			await db.batch([
-				db.prepare('DELETE FROM portfolio_sections WHERE portfolio_id = ?').bind(id),
-				db.prepare('DELETE FROM portfolio_techs WHERE portfolio_id = ?').bind(id),
-				db.prepare('DELETE FROM portfolios WHERE id = ?').bind(id),
-			]);
+			await db.batch([db.prepare('DELETE FROM portfolio_sections WHERE portfolio_id = ?').bind(id), db.prepare('DELETE FROM portfolio_techs WHERE portfolio_id = ?').bind(id), db.prepare('DELETE FROM portfolios WHERE id = ?').bind(id)]);
 		},
 
 		async findSections(portfolioId: string): Promise<SectionRow[]> {
-			const result = await db
-				.prepare('SELECT * FROM portfolio_sections WHERE portfolio_id = ? ORDER BY sort_order')
-				.bind(portfolioId)
-				.all<SectionRow>();
+			const result = await db.prepare('SELECT * FROM portfolio_sections WHERE portfolio_id = ? ORDER BY sort_order').bind(portfolioId).all<SectionRow>();
 			return result.results ?? [];
 		},
 
 		async findTechs(portfolioId: string): Promise<TechRow[]> {
-			const result = await db
-				.prepare('SELECT * FROM portfolio_techs WHERE portfolio_id = ? ORDER BY sort_order')
-				.bind(portfolioId)
-				.all<TechRow>();
+			const result = await db.prepare('SELECT * FROM portfolio_techs WHERE portfolio_id = ? ORDER BY sort_order').bind(portfolioId).all<TechRow>();
 			return result.results ?? [];
 		},
 
@@ -70,11 +43,14 @@ export function createPortfolioRepository(db: D1Database) {
 			return result.results ?? [];
 		},
 
-		async replaceSectionsAndTechs(portfolioId: string, sections: Portfolio['sections'], techs: Portfolio['techs']): Promise<void> {
-			const stmts: ReturnType<D1Database['prepare']>[] = [
-				db.prepare('DELETE FROM portfolio_sections WHERE portfolio_id = ?').bind(portfolioId),
-				db.prepare('DELETE FROM portfolio_techs WHERE portfolio_id = ?').bind(portfolioId),
-			];
+		async save(portfolioId: string, data: Portfolio, creating: boolean): Promise<void> {
+			const { techs, sections } = data;
+			const fields = [data.title, data.description, data.detail, data.body, data.url, data.github ?? null, data.thumbnail ?? null];
+			const parent = creating
+				? db.prepare('INSERT INTO portfolios (title,description,detail,body,url,github,thumbnail,id) VALUES(?,?,?,?,?,?,?,?)')
+				: db.prepare("UPDATE portfolios SET title=?,description=?,detail=?,body=?,url=?,github=?,thumbnail=?,updated_at=datetime('now') WHERE id=?");
+			// 부모와 하위 목록 변경을 같은 배치에서 실행해 일부만 저장되는 상황을 막는다.
+			const stmts = [parent.bind(...fields, portfolioId), db.prepare('DELETE FROM portfolio_sections WHERE portfolio_id = ?').bind(portfolioId), db.prepare('DELETE FROM portfolio_techs WHERE portfolio_id = ?').bind(portfolioId)];
 
 			sections?.forEach((s, i) => {
 				stmts.push(db.prepare('INSERT INTO portfolio_sections (id, portfolio_id, title, body, image, sort_order) VALUES (?, ?, ?, ?, ?, ?)').bind(s.id, portfolioId, s.title, s.body, s.image ?? null, i));

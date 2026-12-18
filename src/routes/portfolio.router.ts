@@ -14,12 +14,17 @@ const TechSchema = z.object({
 
 const SectionSchema = z.object({
 	id: z.string().min(1),
-	title: z.string().min(1),
+	title: z.string(),
 	body: z.string(),
 	image: z.string().url().optional(),
 });
 
 const PortfolioSchema = z.object({
+	thumbnail: z
+		.string()
+		.max(450000)
+		.regex(/^(https?:\/\/|data:image\/(jpeg|png|webp);base64,)/)
+		.optional(),
 	id: z.string().min(1),
 	title: z.string().min(1),
 	description: z.string(),

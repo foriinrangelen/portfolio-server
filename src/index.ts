@@ -1,3 +1,4 @@
+import adminRouter from './routes/access.router';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
@@ -48,7 +49,12 @@ app.onError((err, c) => {
 });
 
 /* ── 전역 미들웨어 ───────────────────────────────────────── */
-// 서비스 인스턴스를 c.var에 주입
+// 인증 후 응답이 공유 캐시에 남지 않도록 포트폴리오와 관리자 응답을 캐시하지 않는다.
+app.use('*', async (c, next) => {
+	c.header('Cache-Control', 'private, no-store');
+	await next();
+});
+// 요청마다 현재 D1 바인딩에 연결한 서비스를 주입한다.
 app.use('*', depsMiddleware);
 // JWT / 쿠키 토큰을 검증해 c.get('user')에 사용자 정보를 설정
 app.use('*', authMiddleware);
@@ -58,11 +64,13 @@ app.use('*', authMiddleware);
 // POST /auth/logout — 로그아웃
 app.route('/auth', authRouter());
 
-// GET    /portfolio       — 포트폴리오 목록 조회 (공개)
-// GET    /portfolio/:id   — 포트폴리오 상세 조회 (공개)
+// GET    /portfolio       — 포트폴리오 목록 조회 (방문자·관리자)
+// GET    /portfolio/:id   — 포트폴리오 상세 조회 (방문자·관리자)
 // POST   /portfolio       — 포트폴리오 생성 (admin 전용)
 // PUT    /portfolio/:id   — 포트폴리오 수정 (admin 전용)
 // DELETE /portfolio/:id   — 포트폴리오 삭제 (admin 전용)
+// 관리자 전용 라우터에서 코드, 입장 기록, 읽음 위치, 표시 순서를 처리한다.
+app.route('/admin', adminRouter);
 app.route('/portfolio', portfolioRouter());
 
 export default app;

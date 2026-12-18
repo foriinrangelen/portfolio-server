@@ -9,6 +9,7 @@ export function createPortfolioService(db: D1Database) {
 	function mapToPortfolio(row: PortfolioRow, sections: SectionRow[], techs: TechRow[]): Portfolio {
 		return {
 			id: row.id,
+			thumbnail: row.thumbnail ?? undefined,
 			title: row.title,
 			description: row.description,
 			detail: row.detail,
@@ -65,8 +66,8 @@ export function createPortfolioService(db: D1Database) {
 			if (await repo.exists(data.id)) {
 				throw new HTTPException(409, { message: 'Portfolio already exists' });
 			}
-			await repo.insert(data);
-			await repo.replaceSectionsAndTechs(data.id, data.sections, data.techs);
+
+			await repo.save(data.id, data, true);
 			return this.getById(data.id);
 		},
 
@@ -74,8 +75,8 @@ export function createPortfolioService(db: D1Database) {
 			if (!(await repo.exists(id))) {
 				throw new HTTPException(404, { message: 'Portfolio not found' });
 			}
-			await repo.update(id, data);
-			await repo.replaceSectionsAndTechs(id, data.sections, data.techs);
+
+			await repo.save(id, data, false);
 			return this.getById(id);
 		},
 
