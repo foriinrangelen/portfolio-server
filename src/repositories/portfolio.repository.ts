@@ -2,10 +2,24 @@ import type { Portfolio, PortfolioRow, SectionRow, TechRow } from '../types';
 
 export function createPortfolioRepository(db: D1Database) {
 	return {
-		async findAll(): Promise<PortfolioRow[]> {
-			// 정렬 전인 새 항목(NULL)은 먼저, 나머지는 관리자가 지정한 순서로 노출한다.
-			const result = await db.prepare('SELECT * FROM portfolios ORDER BY display_order ASC, created_at DESC, rowid ASC').all<PortfolioRow>();
-			return result.results ?? [];
+		async findAll() {
+			const result = await db.prepare(`
+				SELECT id, title, description,
+					(COALESCE(thumbnail, '') <> '' OR EXISTS (
+						SELECT 1 FROM portfolio_sections WHERE portfolio_id = p.id AND image <> ''
+					)) AS hasThumbnail
+				FROM portfolios p ORDER BY display_order ASC, created_at DESC, rowid ASC
+			`).all<Pick<PortfolioRow, 'id' | 'title' | 'description'> & { hasThumbnail: number }>();
+			return result.results;
+		},
+
+		thumbnail(id: string) {
+			return db.prepare(`
+				SELECT COALESCE(NULLIF(thumbnail, ''), (
+					SELECT image FROM portfolio_sections WHERE portfolio_id = p.id AND image <> ''
+					ORDER BY sort_order LIMIT 1
+				)) AS src FROM portfolios p WHERE id = ?
+			`).bind(id).first<{ src: string | null }>();
 		},
 
 		findById(id: string): Promise<PortfolioRow | null> {
@@ -31,11 +45,6 @@ export function createPortfolioRepository(db: D1Database) {
 			return result.results ?? [];
 		},
 
-		/** getAll() 최적화용 — 모든 포트폴리오의 섹션을 한번에 조회 */
-		async findAllSections(): Promise<SectionRow[]> {
-			const result = await db.prepare('SELECT * FROM portfolio_sections ORDER BY portfolio_id, sort_order').all<SectionRow>();
-			return result.results ?? [];
-		},
 
 		/** getAll() 최적화용 — 모든 포트폴리오의 기술스택을 한번에 조회 */
 		async findAllTechs(): Promise<TechRow[]> {

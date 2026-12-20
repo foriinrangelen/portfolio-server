@@ -6,6 +6,15 @@ import type { HonoEnv } from '../types';
 
 /* ── Zod 스키마 ─────────────────────────────────────────── */
 
+import { projectUrl } from '../utils/projectUrl';
+
+const ProjectUrl = z.string().transform((value, ctx) => {
+	const url = projectUrl(value);
+	if (url !== null) return url;
+	ctx.addIssue({ code: 'custom', message: 'Invalid project URL' });
+	return z.NEVER;
+});
+
 const TechSchema = z.object({
 	name: z.string().min(1),
 	version: z.string(),
@@ -32,8 +41,8 @@ const PortfolioSchema = z.object({
 	body: z.string(),
 	sections: z.array(SectionSchema).optional(),
 	techs: z.array(TechSchema),
-	url: z.string(),
-	github: z.string().url().optional().or(z.literal('')),
+	url: ProjectUrl,
+	github: ProjectUrl.optional(),
 });
 
 function parseBody(raw: unknown) {
@@ -49,7 +58,8 @@ function parseBody(raw: unknown) {
 export default function portfolioRouter() {
 	const r = new Hono<HonoEnv>();
 
-	// GET /portfolio       — 포트폴리오 목록 조회 (공개)
+	r.get('/:id/thumbnail', async (c) => c.json(await c.var.portfolio.thumbnail(c.req.param('id'))));
+
 	r.get('/', async (c) => c.json(await c.var.portfolio.getAll()));
 
 	// GET /portfolio/:id   — 포트폴리오 상세 조회 (공개)

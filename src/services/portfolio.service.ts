@@ -31,28 +31,26 @@ export function createPortfolioService(db: D1Database) {
 	}
 
 	return {
-		/**
-		 * 전체 목록 조회 — 3 쿼리로 N개 처리 (portfolios + sections + techs 각 1번씩)
-		 * 기존: 1 + 3N 쿼리 → 개선: 3 쿼리
-		 */
-		async getAll(): Promise<Portfolio[]> {
-			const [rows, allSections, allTechs] = await Promise.all([repo.findAll(), repo.findAllSections(), repo.findAllTechs()]);
+		async thumbnail(id: string) {
+			const image = await repo.thumbnail(id);
+			if (!image) throw new HTTPException(404, { message: 'Portfolio not found' });
+			return image;
+		},
 
-			const sectionsMap = new Map<string, SectionRow[]>();
-			const techsMap = new Map<string, TechRow[]>();
-
-			for (const s of allSections) {
-				const arr = sectionsMap.get(s.portfolio_id) ?? [];
-				arr.push(s);
-				sectionsMap.set(s.portfolio_id, arr);
-			}
+		async getAll() {
+			const [rows, allTechs] = await Promise.all([repo.findAll(), repo.findAllTechs()]);
+			const techsMap = new Map<string, Portfolio['techs']>();
 			for (const t of allTechs) {
 				const arr = techsMap.get(t.portfolio_id) ?? [];
-				arr.push(t);
+				arr.push({ name: t.name, version: t.version, icon: t.icon });
 				techsMap.set(t.portfolio_id, arr);
 			}
 
-			return rows.map((row) => mapToPortfolio(row, sectionsMap.get(row.id) ?? [], techsMap.get(row.id) ?? []));
+			return rows.map(row => ({
+				...row,
+				hasThumbnail: Boolean(row.hasThumbnail),
+				techs: techsMap.get(row.id) ?? [],
+			}));
 		},
 
 		/** 단건 조회 — 3 쿼리 병렬 실행 */

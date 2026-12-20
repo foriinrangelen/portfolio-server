@@ -12,8 +12,11 @@ export type AuthService = {
 	refresh(refreshToken: string): Promise<{ accessToken: string; refreshToken: string; role: 'admin' | 'guest' }>;
 };
 
+export type PortfolioSummary = Pick<Portfolio, 'id' | 'title' | 'description' | 'techs'> & { hasThumbnail: boolean };
+
 export type PortfolioService = {
-	getAll(): Promise<Portfolio[]>;
+	getAll(): Promise<PortfolioSummary[]>;
+	thumbnail(id: string): Promise<{ src: string | null }>;
 	getById(id: string): Promise<Portfolio>;
 	create(data: Portfolio): Promise<Portfolio>;
 	update(id: string, data: Portfolio): Promise<Portfolio>;
